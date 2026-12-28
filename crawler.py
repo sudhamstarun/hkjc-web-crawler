@@ -1,153 +1,156 @@
-#import libraries 
-import urllib2
-import string
+"""Modern Python 3 crawler for Hong Kong Jockey Club (HKJC) horse profiles."""
+
+from __future__ import annotations
+
+import argparse
 import json
-import itertools 
-from selenium import webdriver
-from selenium.common.exceptions import NoSuchElementException
+import re
+import string
+import time
+from pathlib import Path
+from typing import Any
+from urllib.parse import urljoin
+
+import requests
 from bs4 import BeautifulSoup
 
-#starting the webdriver
-driver = webdriver.Firefox()
-driver.get('http://www.hkjc.com/english/racing/SelectHorse.asp')
-alphabets = string.ascii_uppercase
+BASE_URL = "https://racing.hkjc.com"
+LIST_URL = f"{BASE_URL}/racing/information/English/Horse/SelectHorsebyChar.aspx"
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    )
+}
 
-def check_exists_by_xpath(xpath):
-    try:
-        driver.find_element_by_xpath(xpath)
-    except NoSuchElementException:
-        return False
-    return True
-
-
-names = list() 
-country_of_origin_age = list() 
-colour_sex = list() 
-import_type = list() 
-season_stakes = list() 
-total_stakes = list() 
-no_of_123_starts = list() 
-no_of_starts_in_past_races = list() 
-trainer = list() 
-owner = list() 
-current_rating = list() 
-start_of_season_rating = list() 
-sire = list() 
-dam = list() 
-dam_sire = list() 
-
-for i in alphabets: 
-    #click on index
-    driver.find_element_by_link_text(i).click()
-
-    #find the size of the table and do the required operation
-    row_count = len(driver.find_elements_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/p/table/tbody/tr[2]/td/table/tbody/tr"))
-    column_count = len(driver.find_elements_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/p/table/tbody/tr[2]/td/table/tbody/tr[1]/td"))
-
-    print(row_count)
-    print(column_count)
-
-    for j in range(1,row_count+1):
-        for k in range(1,column_count+1): 
-            if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/p/table/tbody/tr[2]/td/table/tbody/tr[%d]/td[%d]/table/tbody/tr/td[1]/li/a" %(j,k))):
-                driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/p/table/tbody/tr[2]/td/table/tbody/tr[%d]/td[%d]/table/tbody/tr/td[1]/li/a" %(j,k)).click() 
-
-                if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[1]/table/tbody/tr/td/table/tbody/tr[1]/td/font")):
-                    names.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[1]/table/tbody/tr/td/table/tbody/tr[1]/td/font").text)
-                else:
-                    names.append('')
-
-                if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[1]/td[2]/font")):
-                    country_of_origin_age.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[1]/td[2]/font").text)
-                else:
-                    country_of_origin_age.append('')
-            
-                if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[2]/td[2]/font")):
-                    colour_sex.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[2]/td[2]/font").text)
-                else:
-                    colour_sex.append('')
-                
-                if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[3]/td[2]/font")):
-                    import_type.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[3]/td[2]/font").text)
-                else:
-                    import_type.append('')
-                
-                if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[4]/td[2]/font")):
-                    season_stakes.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[4]/td[2]/font").text)
-                else:
-                    season_stakes.append('')
-                
-                if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[5]/td[2]/font")):
-                    total_stakes.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[5]/td[2]/font").text)
-                else:
-                    total_stakes.append('')
-                
-                if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[6]/td[2]/font")):
-                    no_of_123_starts.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[6]/td[2]/font").text)
-                else:
-                    no_of_123_starts.append('')
-                
-                if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[7]/td[2]/font")):
-                    no_of_starts_in_past_races.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[7]/td[2]/font").text)
-                else:
-                    no_of_starts_in_past_races.append('')
-                
-                if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[1]/td[4]/font/a")):
-                    trainer.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[1]/td[4]/font/a").text)
-                elif(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[1]/td[4]/font")):
-                    trainer.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[1]/td[4]/font").text)
-                else:
-                    trainer.append('')
-                
-                if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[2]/td[4]/font/a")):
-                    owner.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[2]/td[4]/font/a").text)
-                elif(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[2]/td[4]/font")):
-                    owner.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[2]/td[4]/font").text)
-                else:    
-                    owner.append('')
-                
-                if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[3]/td[4]/font")):
-                    current_rating.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[3]/td[4]/font").text)
-                else:
-                    current_rating.append('')
-                
-                if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[4]/td[4]/font")):
-                    start_of_season_rating.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[4]/td[4]/font").text)
-                else:
-                    current_rating.append('')
-                
-                if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[5]/td[4]/font/a")):
-                    sire.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[5]/td[4]/font/a").text)
-                elif(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[5]/td[4]/font")):
-                    sire.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[5]/td[4]/font").text)
-                else:
-                    sire.append('')
-                
-                if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[6]/td[4]/font/a")):
-                    dam.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[6]/td[4]/font/a").text)
-                elif(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[6]/td[4]/font")):
-                    dam.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[6]/td[4]/font").text)
-                else:
-                    dam.append('')
-                
-                if(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[7]/td[4]/font/a")):
-                    dam_sire.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[7]/td[4]/font/a").text)
-                elif(check_exists_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[7]/td[4]/font")):
-                    dam_sire.append(driver.find_element_by_xpath("/html/body/div[1]/div[3]/div[2]/div[2]/table/tbody/tr/td[2]/form/table[2]/tbody/tr[2]/td[2]/table/tbody/tr[7]/td[4]/font").text)
-                else:
-                    dam_sire.append('')
-                
-                driver.back()                            
-            else:
-                break
-
-    driver.back()
-
-#writing all the lists to json file
-
-#output_data = dict(zip(names, zip(country_of_origin_age, zip(colour_sex, zip(import_type, zip(season_stakes, zip(total_stakes, zip(no_of_123_starts, zip(no_of_starts_in_past_races, zip(trainer, zip(owner, zip(current_rating, zip(start_of_season_rating, zip(sire, zip(dam, dam_sire)))))))))))))))
-data = [{'Name': a, 'Country of Origin & Age': b, 'Colour & Sex': c, 'Import Type': d, 'Season Stakes': e, 'Total Stakes': f, 'Number Of 123 Starts': g, 'Number of Starts In Past Races': h, 'Trainer': i, 'Owner': j, 'Current Rating': k, 'Start Of Season Rating': l, 'Sire': m, 'Dam': n, 'Dam Sire': o } for a, b, c, d, e, f, g, h, i, j, k, l, m, n, o in itertools.izip(names, country_of_origin_age, colour_sex,import_type, season_stakes, total_stakes, no_of_starts_in_past_races, no_of_starts_in_past_races, trainer, owner, current_rating, start_of_season_rating, sire, dam, dam_sire)]
+# Maps HKJC profile table labels (lowercased, stripped of trailing '*') to output JSON keys.
+FIELD_MAP = {
+    "country of origin / age": "country_of_origin_age",
+    "colour / sex": "colour_sex",
+    "import type": "import_type",
+    "season stakes": "season_stakes",
+    "total stakes": "total_stakes",
+    "no. of 1-2-3-starts": "no_of_123_starts",
+    "no. of starts in past 10 race meetings": "no_of_starts_past_10_meetings",
+    "current location (arrival date)": "current_location",
+    "import date": "import_date",
+    "trainer": "trainer",
+    "owner": "owner",
+    "current rating": "current_rating",
+    "start of season rating": "start_of_season_rating",
+    "sire": "sire",
+    "dam": "dam",
+    "dam's sire": "dam_sire",
+}
 
 
-with open('data.json', 'w') as outfile:
-    json.dump(data, outfile)
+def get_horse_links(session: requests.Session, letter: str) -> list[str]:
+    """Return sorted unique horse profile URLs for the given starting letter."""
+    resp = session.get(LIST_URL, params={"ordertype": letter}, timeout=20)
+    resp.raise_for_status()
+    soup = BeautifulSoup(resp.text, "html.parser")
+
+    urls: set[str] = set()
+    for anchor in soup.find_all("a", href=True):
+        href = anchor["href"]
+        if re.search(r"/local/information/horse\?horseid=", href, re.IGNORECASE):
+            urls.add(urljoin(BASE_URL, href))
+    return sorted(urls)
+
+
+def parse_horse_profile(html: str, url: str) -> dict[str, Any]:
+    """Parse a single HKJC horse profile HTML page into a structured dict."""
+    soup = BeautifulSoup(html, "html.parser")
+
+    record: dict[str, Any] = {"name": "", "url": url}
+    for key in FIELD_MAP.values():
+        record[key] = ""
+
+    title = soup.find(class_="title_text")
+    if title:
+        record["name"] = title.get_text(" ", strip=True)
+
+    profile = soup.find("table", class_="horseProfile")
+    if not profile:
+        return record
+
+    for table in profile.find_all("table", class_="table_eng_text"):
+        for tr in table.find_all("tr"):
+            cells = [td.get_text(" ", strip=True) for td in tr.find_all(["td", "th"])]
+            if len(cells) >= 3 and cells[1] == ":":
+                label = cells[0].rstrip("*").strip().lower()
+                if label in FIELD_MAP:
+                    record[FIELD_MAP[label]] = cells[2]
+
+    return record
+
+
+def crawl(
+    letters: str,
+    limit: int | None = None,
+    delay: float = 0.25,
+) -> list[dict[str, Any]]:
+    """Crawl HKJC horse profiles for the specified starting letters."""
+    session = requests.Session()
+    session.headers.update(HEADERS)
+
+    results: list[dict[str, Any]] = []
+    seen_urls: set[str] = set()
+
+    for letter in letters.upper():
+        links = get_horse_links(session, letter)
+        print(f"[{letter}] found {len(links)} horses")
+
+        for url in links:
+            if url in seen_urls:
+                continue
+            seen_urls.add(url)
+
+            resp = session.get(url, timeout=20)
+            resp.raise_for_status()
+            record = parse_horse_profile(resp.text, url)
+            results.append(record)
+            print(f"  [{len(results)}] {record['name'] or url}")
+
+            if limit is not None and len(results) >= limit:
+                return results
+            if delay > 0:
+                time.sleep(delay)
+
+    return results
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Crawl HKJC horse profiles to JSON.")
+    parser.add_argument(
+        "--letters",
+        default=string.ascii_uppercase,
+        help="Starting letters to crawl (default: A-Z).",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Stop after crawling this many horses.",
+    )
+    parser.add_argument(
+        "--delay",
+        type=float,
+        default=0.25,
+        help="Delay in seconds between horse requests (default: 0.25).",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("data.json"),
+        help="Output JSON file path (default: data.json).",
+    )
+    args = parser.parse_args()
+
+    data = crawl(letters=args.letters, limit=args.limit, delay=args.delay)
+    args.output.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"Saved {len(data)} horses to {args.output}")
+
+
+if __name__ == "__main__":
+    main()
