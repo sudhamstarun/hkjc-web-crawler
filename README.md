@@ -32,8 +32,7 @@
 hkjc-web-crawler/
 ├── crawler.py          # Main Selenium + BeautifulSoup scraper
 ├── data.json           # Sample extracted output (JSON)
-├── data.txt            # Sample extracted output (plain text)
-└── chromedriver        # Bundled legacy webdriver binary
+└── README.md
 ```
 
 ## Quick Start
